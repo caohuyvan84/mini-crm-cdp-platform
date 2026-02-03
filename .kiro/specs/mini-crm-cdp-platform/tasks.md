@@ -8,30 +8,30 @@ The implementation follows an incremental approach, building core infrastructure
 
 ## Tasks
 
-- [ ] 1. Infrastructure Setup and Database Schema
-  - [x] 1.1 Set up PostgreSQL database with JSONB support
+- [x] 1. Infrastructure Setup and Database Schema
+  - [x] 1.1 Set up PostgreSQL single instance with JSONB support
     - Create database schema for objects, object_instances, and relationships tables
     - Set up database partitioning for object_instances by object_type
-    - Configure connection pooling and read replicas
+    - Configure connection pooling with PgBouncer
     - Create optimized indexes for JSONB queries and relationships
     - _Requirements: 1.1, 2.1, 3.2, 8.3_
 
-  - [x] 1.2 Set up Redis cluster for caching
-    - Configure Redis cluster for session storage and query caching
-    - Set up Redis connection pooling and failover
+  - [x] 1.2 Set up Redis single instance for caching
+    - Configure Redis instance for session storage and query caching
+    - Set up Redis connection pooling and persistence
     - Configure cache expiration policies
     - _Requirements: 8.1, 8.2_
 
-  - [x] 1.3 Set up Elasticsearch for search functionality
-    - Configure Elasticsearch cluster with proper indexing
-    - Set up automatic synchronization with PostgreSQL
+  - [x] 1.3 Set up Elasticsearch single node for search functionality
+    - Configure Elasticsearch single node with optimized heap settings
+    - Set up direct integration with PostgreSQL for data synchronization
     - Create search indexes for object instance data
     - _Requirements: 2.3, 9.4_
 
-  - [x] 1.4 Set up InfluxDB for audit logging
-    - Configure InfluxDB for time-series audit data
+  - [x] 1.4 Set up InfluxDB single instance for audit logging
+    - Configure InfluxDB single instance for time-series audit data
     - Set up retention policies for compliance requirements
-    - Configure Kafka integration for audit event streaming
+    - Configure direct write integration from microservices
     - _Requirements: 9.1, 9.2, 9.3_
 
   - [x] 1.5 Write property test for database schema integrity
@@ -39,8 +39,8 @@ The implementation follows an incremental approach, building core infrastructure
     - **Validates: Requirements 2.4, 7.4, 8.2**
 
 - [x] 2. Keycloak Setup and Configuration
-  - [x] 2.1 Deploy and configure Keycloak server
-    - Set up Keycloak with PostgreSQL backend
+  - [x] 2.1 Deploy and configure Keycloak single instance
+    - Set up Keycloak single instance with PostgreSQL backend
     - Configure CRM realm with proper security settings
     - Set up client configurations for API and UI access
     - Configure brute force protection and account lockout
@@ -199,7 +199,7 @@ The implementation follows an incremental approach, building core infrastructure
     - Create audit event capture and storage
     - Implement immutable audit log entries
     - Add audit log search and filtering
-    - Integrate with InfluxDB for time-series storage
+    - Integrate with InfluxDB for direct time-series storage
     - _Requirements: 4.5, 9.1, 9.2, 9.3, 9.4_
 
   - [ ]* 5.7 Write property test for audit trail
@@ -301,7 +301,7 @@ The implementation follows an incremental approach, building core infrastructure
     - Add proper indexing for JSONB queries
     - Implement query result caching with Redis
     - Optimize relationship queries and joins
-    - Add database connection pooling and read replicas
+    - Add database connection pooling with PgBouncer
     - _Requirements: 8.1, 8.3_
 
   - [ ] 9.2 Implement application performance monitoring
@@ -312,15 +312,15 @@ The implementation follows an incremental approach, building core infrastructure
     - _Requirements: 8.1, 8.4, 10.5_
 
   - [ ] 9.3 Implement load testing and benchmarking
-    - Create load testing scenarios for concurrent users
+    - Create load testing scenarios for concurrent users (MVP: 100 users)
     - Implement performance benchmarks for API endpoints
-    - Test database performance with large datasets
-    - Validate response time requirements
+    - Test database performance with moderate datasets (100K records)
+    - Validate response time requirements (sub-500ms for CRUD)
     - _Requirements: 8.1, 8.4_
 
   - [ ]* 9.4 Write performance tests
     - Test concurrent access and data consistency
-    - Test system performance under load
+    - Test system performance under MVP load
     - Test database query optimization
     - Test caching effectiveness
     - _Requirements: 8.1, 8.2, 8.4_
@@ -348,32 +348,42 @@ The implementation follows an incremental approach, building core infrastructure
     - _Requirements: 4.1, 4.2, 9.2_
 
 - [ ] 11. Final Integration and System Testing
-  - [ ] 11.1 Implement end-to-end integration testing
+  - [ ] 11.1 Create Docker Compose configuration for MVP deployment
+    - Create docker-compose.yml with all services (PostgreSQL, Redis, Elasticsearch, InfluxDB, Keycloak)
+    - Configure service dependencies and networking
+    - Set up volume mounts for data persistence
+    - Configure environment variables and secrets management
+    - Add resource limits for MVP deployment
+    - _Requirements: 8.4, 10.5_
+
+  - [ ] 11.2 Implement end-to-end integration testing
     - Create comprehensive test scenarios covering all user workflows
     - Test complete data flow from UI to database
     - Validate all microservice interactions
     - Test SSO integration with external providers
     - _Requirements: All requirements_
 
-  - [ ] 11.2 Implement deployment and containerization
+  - [ ] 11.3 Implement deployment and containerization
     - Create Docker containers for all services
-    - Set up Kubernetes deployment configurations
+    - Set up Docker Compose for MVP deployment
+    - Set up Kubernetes deployment configurations for production scaling
     - Implement health checks and readiness probes
-    - Configure service discovery and load balancing
+    - Configure service discovery and basic load balancing
     - _Requirements: 8.4, 10.5_
 
-  - [ ]* 11.3 Write comprehensive system tests
+  - [ ]* 11.4 Write comprehensive system tests
     - Test complete user workflows and business processes
     - Test system resilience and failure recovery
     - Test data consistency across all services
-    - Test performance under realistic load conditions
+    - Test performance under realistic MVP load conditions
     - _Requirements: All requirements_
 
 - [ ] 12. Final Checkpoint - System Validation
   - Ensure all services are properly integrated and functioning
   - Verify all property-based tests pass with 100+ iterations
-  - Validate system performance meets requirements
+  - Validate system performance meets MVP requirements (100 concurrent users, sub-500ms response)
   - Confirm security measures are properly implemented
+  - Test Docker Compose deployment and verify all services start correctly
   - Ensure all tests pass, ask the user if questions arise
 
 ## Notes
@@ -386,3 +396,6 @@ The implementation follows an incremental approach, building core infrastructure
 - The implementation prioritizes core functionality first, then adds comprehensive testing and optimization
 - Keycloak integration is central to the authentication strategy across all services
 - Microservices architecture allows independent scaling and technology choices (Golang vs .NET Core)
+- **MVP Focus**: Single-instance deployments reduce operational complexity while maintaining all core functionality
+- **Scaling Path**: Architecture supports future migration to clustered deployments as requirements grow
+- **Resource Efficiency**: Optimized for ~3.5GB memory and ~2.5 CPU cores total resource usage

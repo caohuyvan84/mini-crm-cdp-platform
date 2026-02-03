@@ -17,7 +17,7 @@ The system architecture prioritizes:
 
 ### System Architecture Overview
 
-The platform follows a microservices architecture pattern with the following key components:
+The platform follows a simplified microservices architecture pattern optimized for MVP deployment with minimal resource requirements:
 
 ```mermaid
 graph TB
@@ -28,7 +28,7 @@ graph TB
     end
     
     subgraph "API Layer"
-        GATEWAY[API Gateway + Load Balancer<br/>Golang + Gin]
+        GATEWAY[API Gateway<br/>Golang + Gin]
         CDN[CDN for Static Assets]
     end
     
@@ -45,22 +45,11 @@ graph TB
         UCS[UI Configuration Service<br/>.NET Core + ASP.NET]
     end
     
-    subgraph "Data Layer"
-        subgraph "Primary Database"
-            PG_PRIMARY[(PostgreSQL Primary)]
-            PG_REPLICA1[(PostgreSQL Read Replica 1)]
-            PG_REPLICA2[(PostgreSQL Read Replica 2)]
-        end
-        
-        subgraph "Caching & Search"
-            REDIS_CLUSTER[(Redis Cluster)]
-            ELASTICSEARCH[(Elasticsearch Cluster)]
-        end
-        
-        subgraph "Analytics & Audit"
-            INFLUXDB[(InfluxDB)]
-            KAFKA[Apache Kafka]
-        end
+    subgraph "Data Layer - Simplified MVP"
+        PG[(PostgreSQL Single Instance)]
+        REDIS[(Redis Single Instance)]
+        ELASTICSEARCH[(Elasticsearch Single Node)]
+        INFLUXDB[(InfluxDB Single Instance)]
     end
     
     subgraph "Monitoring & Observability"
@@ -89,27 +78,19 @@ graph TB
     
     UMS --> KEYCLOAK
     
-    OMS --> PG_PRIMARY
-    OMS --> PG_REPLICA1
-    OMS --> PG_REPLICA2
-    OMS --> REDIS_CLUSTER
+    OMS --> PG
+    OMS --> REDIS
     OMS --> ELASTICSEARCH
     
-    UMS --> PG_PRIMARY
-    UMS --> REDIS_CLUSTER
+    UMS --> PG
+    UMS --> REDIS
     
-    UCS --> PG_PRIMARY
-    UCS --> REDIS_CLUSTER
+    UCS --> PG
+    UCS --> REDIS
     
-    OMS --> KAFKA
-    UMS --> KAFKA
-    UCS --> KAFKA
-    
-    KAFKA --> INFLUXDB
-    KAFKA --> ELASTICSEARCH
-    
-    PG_PRIMARY --> PG_REPLICA1
-    PG_PRIMARY --> PG_REPLICA2
+    OMS --> INFLUXDB
+    UMS --> INFLUXDB
+    UCS --> INFLUXDB
     
     OMS --> PROMETHEUS
     UMS --> PROMETHEUS
@@ -127,43 +108,67 @@ graph TB
 
 ### Database Architecture Strategy
 
-#### Primary Database: PostgreSQL with JSONB
+#### Primary Database: PostgreSQL Single Instance
 
-**Rationale**: PostgreSQL provides the perfect balance of ACID compliance, JSON flexibility, and performance for the Mini CRM/CDP platform:
+**Rationale**: PostgreSQL provides the perfect balance of ACID compliance, JSON flexibility, and performance for the Mini CRM/CDP platform MVP:
 
 - **JSONB Support**: Native support for dynamic object schemas without sacrificing query performance
 - **Advanced Indexing**: GIN indexes on JSONB fields for fast queries on dynamic attributes
 - **ACID Compliance**: Essential for financial services data integrity requirements
-- **Horizontal Scaling**: Built-in partitioning and read replica support
+- **Simplified Configuration**: Single instance reduces operational complexity for MVP
 - **Rich Query Capabilities**: Complex joins, window functions, and JSON path queries
 
-#### Caching Strategy: Redis Cluster
+**MVP Configuration**:
+- Single PostgreSQL 14+ instance with optimized configuration
+- Connection pooling with PgBouncer for efficient connection management
+- Regular automated backups with point-in-time recovery
+- Monitoring and alerting for performance and availability
 
-**Purpose**: Multi-layer caching for optimal performance:
+#### Caching Strategy: Redis Single Instance
+
+**Purpose**: Simplified caching for optimal performance with minimal overhead:
 - **Session Storage**: User sessions and authentication tokens
 - **Query Result Caching**: Frequently accessed object instances and schemas
 - **Real-time Data**: User preferences and UI configurations
 - **Rate Limiting**: API throttling counters and abuse prevention
 
-#### Search and Analytics: Elasticsearch
+**MVP Configuration**:
+- Single Redis 7+ instance with persistence enabled
+- Memory optimization for efficient cache usage
+- Automated backup and recovery procedures
+- Connection pooling for efficient resource utilization
 
-**Purpose**: Advanced search capabilities beyond SQL:
+#### Search and Analytics: Elasticsearch Single Node
+
+**Purpose**: Advanced search capabilities beyond SQL with minimal resource footprint:
 - **Full-text Search**: Search across all object instance data
 - **Complex Filtering**: Multi-field filters with aggregations
 - **Real-time Indexing**: Automatic synchronization with PostgreSQL changes
 - **Analytics**: Customer behavior analysis and reporting
 
-#### Audit and Compliance: InfluxDB
+**MVP Configuration**:
+- Single Elasticsearch 8+ node with optimized heap settings
+- Automated index management and cleanup
+- Direct integration with PostgreSQL for data synchronization
+- Monitoring for search performance and index health
 
-**Purpose**: Optimized for time-series audit data:
-- **High Write Throughput**: Handle millions of audit events per day
+#### Audit and Compliance: InfluxDB Single Instance
+
+**Purpose**: Optimized for time-series audit data with simplified deployment:
+- **High Write Throughput**: Handle audit events efficiently
 - **Automatic Retention**: Configurable data retention policies
-- **Compression**: Efficient storage for long-term compliance requirements
+- **Compression**: Efficient storage for compliance requirements
 - **Time-based Queries**: Fast queries for audit trail analysis
+
+**MVP Configuration**:
+- Single InfluxDB 2+ instance with optimized storage
+- Direct write integration from microservices
+- Automated retention policies for compliance
+- Backup and recovery procedures
 
 ### Data Partitioning and Scaling Strategy
 
-#### PostgreSQL Partitioning
+#### PostgreSQL Optimization for Single Instance
 ```sql
 -- Partition object instances by object type for better performance
 CREATE TABLE object_instances (
@@ -187,11 +192,11 @@ CREATE TABLE object_instances_leads PARTITION OF object_instances
     FOR VALUES WITH (MODULUS 4, REMAINDER 3);
 ```
 
-#### Read Replica Configuration
-- **Primary**: Write operations and real-time reads
-- **Read Replicas**: Reporting queries and bulk data exports
-- **Connection Pooling**: PgBouncer for connection management
-- **Load Balancing**: Automatic read/write splitting
+#### Single Instance Configuration
+- **Primary**: All read and write operations on single PostgreSQL instance
+- **Connection Pooling**: PgBouncer for connection management and efficiency
+- **Performance Monitoring**: Continuous monitoring of query performance and resource usage
+- **Backup Strategy**: Regular automated backups with point-in-time recovery capability
 
 #### Performance Optimization Indexes
 ```sql
@@ -253,18 +258,17 @@ CREATE INDEX CONCURRENTLY idx_relationships_from_to_type
 #### Infrastructure Stack
 
 - **Databases**: 
-  - **Primary OLTP**: PostgreSQL 14+ with JSONB for dynamic schema support
-  - **Caching Layer**: Redis Cluster for session management and query caching
-  - **Search Engine**: Elasticsearch for full-text search and complex filtering
-  - **Time-Series Data**: InfluxDB for audit logs and performance metrics
-  - **Read Replicas**: PostgreSQL read replicas for query load distribution
-- **Identity & Access Management**: Keycloak for SSO, OAuth 2.0, and external identity provider integration
-- **API Gateway**: Kong or AWS API Gateway with rate limiting
+  - **Primary OLTP**: PostgreSQL 14+ single instance with JSONB for dynamic schema support
+  - **Caching Layer**: Redis single instance for session management and query caching
+  - **Search Engine**: Elasticsearch single node for full-text search and complex filtering
+  - **Time-Series Data**: InfluxDB single instance for audit logs and performance metrics
+- **Identity & Access Management**: Keycloak single instance for SSO, OAuth 2.0, and external identity provider integration
+- **API Gateway**: Golang-based gateway with rate limiting and routing
 - **Authentication**: JWT tokens with OAuth 2.0 and refresh token rotation via Keycloak
-- **Message Queue**: Apache Kafka for event streaming and audit log processing
+- **Message Processing**: Direct service-to-service communication for audit log processing (simplified from Kafka)
 - **Monitoring**: Structured logging with correlation IDs, Prometheus metrics
-- **Container Orchestration**: Kubernetes for service deployment and scaling
-- **Service Mesh**: Istio for secure service-to-service communication
+- **Container Orchestration**: Docker Compose for development, Kubernetes for production scaling
+- **Service Communication**: Direct HTTP/gRPC communication between services
 
 ## Components and Interfaces
 
@@ -278,7 +282,7 @@ CREATE INDEX CONCURRENTLY idx_relationships_from_to_type
 - Request authentication and authorization
 - Rate limiting and throttling
 - Request/response transformation
-- Load balancing to microservices
+- Service routing (simplified from load balancing)
 - API versioning support
 - Circuit breaker implementation
 
@@ -719,10 +723,10 @@ CREATE RETENTION POLICY "audit_retention" ON "crm_audit"
 
 Services communicate through:
 - **Synchronous**: RESTful HTTP APIs with gRPC for high-performance inter-service communication
-- **Asynchronous**: Apache Kafka for event streaming and audit logging
-- **Database per Service**: Each microservice maintains its own database with shared read replicas
-- **Event Sourcing**: Critical operations use event sourcing for audit compliance
-- **Service Discovery**: Kubernetes service discovery with health checks
+- **Asynchronous**: Direct service-to-service communication for audit logging (simplified from Kafka)
+- **Database per Service**: Each microservice maintains its own database schema within the shared PostgreSQL instance
+- **Event Processing**: Direct audit log writes to InfluxDB from each service
+- **Service Discovery**: Docker Compose service discovery for development, Kubernetes for production
 - **Circuit Breaker**: Hystrix pattern implementation for fault tolerance
 
 ### Inter-Service Communication Patterns
@@ -790,24 +794,26 @@ public class ObjectServiceClient
 
 ### Scalability and Performance Considerations
 
-#### Horizontal Scaling Strategy
-- **Microservices**: Independent scaling based on load patterns
-- **Database Sharding**: Partition data by tenant or object type
-- **CDN Integration**: Static assets and API responses caching
-- **Auto-scaling**: Kubernetes-based container orchestration with HPA (Horizontal Pod Autoscaler)
+#### Horizontal Scaling Strategy for Future Growth
+- **Microservices**: Independent scaling based on load patterns when needed
+- **Database Evolution**: Can migrate to read replicas and clustering as data grows
+- **Caching Strategy**: Redis can be upgraded to cluster mode for higher availability
+- **Search Scaling**: Elasticsearch can be expanded to multi-node cluster when search volume increases or object type
+- **CDN Integration**: Static assets caching (can be added later for performance)
+- **Auto-scaling**: Docker Compose for development, Kubernetes HPA for production scaling
 
 #### Container Strategy
 **Golang Services**:
 - Multi-stage Docker builds for minimal image size
 - Distroless base images for security
 - Static binary compilation for fast startup times
-- Resource limits: 100m CPU, 128Mi memory (minimum)
+- Resource limits: 50m CPU, 64Mi memory (minimum for MVP)
 
 **.NET Core Services**:
 - ASP.NET Core runtime images
 - Multi-stage builds with SDK and runtime separation
 - ReadyToRun images for faster startup
-- Resource limits: 200m CPU, 256Mi memory (minimum)
+- Resource limits: 100m CPU, 128Mi memory (minimum for MVP)
 
 **Example Dockerfile for Golang Service**:
 ```dockerfile
@@ -848,7 +854,7 @@ ENTRYPOINT ["dotnet", "UserManagementService.dll"]
 
 #### Keycloak Deployment and Configuration
 
-**Keycloak Container Strategy**:
+**Keycloak Single Instance Strategy**:
 ```dockerfile
 FROM quay.io/keycloak/keycloak:23.0
 COPY realm-config.json /opt/keycloak/data/import/
@@ -909,14 +915,43 @@ ENTRYPOINT ["/opt/keycloak/bin/kc.sh", "start", "--import-realm"]
 }
 ```
 
-**Kubernetes Deployment for Keycloak**:
+**Docker Compose Deployment for MVP**:
+```yaml
+version: '3.8'
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_HOSTNAME: localhost
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    volumes:
+      - ./keycloak/realm-config.json:/opt/keycloak/data/import/realm-config.json
+    command: ["start-dev", "--import-realm"]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+```
+
+**Kubernetes Deployment for Production**:
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: keycloak
 spec:
-  replicas: 2
+  replicas: 1  # Single instance for MVP
   selector:
     matchLabels:
       app: keycloak
@@ -946,11 +981,11 @@ spec:
         - containerPort: 8080
         resources:
           requests:
+            memory: "256Mi"
+            cpu: "125m"
+          limits:
             memory: "512Mi"
             cpu: "250m"
-          limits:
-            memory: "1Gi"
-            cpu: "500m"
         readinessProbe:
           httpGet:
             path: /realms/master
@@ -959,19 +994,181 @@ spec:
           periodSeconds: 10
 ```
 
-#### Performance Targets
-- **API Response Time**: < 100ms for cached queries, < 200ms for database queries
-- **Concurrent Users**: Support 10,000+ concurrent users with proper caching
-- **Data Volume**: Handle 100M+ object instances with partitioning
-- **Search Performance**: < 50ms for Elasticsearch queries with proper indexing
+#### Performance Targets for MVP
+- **API Response Time**: < 200ms for cached queries, < 500ms for database queries
+- **Concurrent Users**: Support 100+ concurrent users with proper caching
+- **Data Volume**: Handle 1M+ object instances with partitioning
+- **Search Performance**: < 100ms for Elasticsearch queries with proper indexing
 
 #### Monitoring and Observability
-- **Database Metrics**: Query performance, connection pooling, replication lag
+- **Database Metrics**: Query performance, connection pooling
 - **Cache Hit Rates**: Redis performance and memory usage
 - **Search Analytics**: Elasticsearch query performance and index health
 - **Application Metrics**: Request latency, error rates, throughput
 
 ### Data Relationships
+
+#### MVP Deployment Strategy
+
+**Docker Compose for Development and Small Production**:
+The simplified architecture uses Docker Compose for easy deployment and management:
+
+```yaml
+version: '3.8'
+services:
+  # Database Services
+  postgres:
+    image: postgres:14
+    environment:
+      POSTGRES_DB: crm_platform
+      POSTGRES_USER: crm_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  elasticsearch:
+    image: elasticsearch:8.11.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  influxdb:
+    image: influxdb:2.7
+    environment:
+      INFLUXDB_DB: crm_audit
+      INFLUXDB_ADMIN_USER: admin
+      INFLUXDB_ADMIN_PASSWORD: ${INFLUXDB_PASSWORD}
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    ports:
+      - "8086:8086"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+
+  # Application Services
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - KEYCLOAK_URL=http://keycloak:8080
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - keycloak
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+  object-management:
+    build: ./services/object-management
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgres://crm_user:${POSTGRES_PASSWORD}@postgres:5432/crm_platform
+      - REDIS_URL=redis://redis:6379
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+    depends_on:
+      - postgres
+      - redis
+      - elasticsearch
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+  user-management:
+    build: ./services/user-management
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgres://crm_user:${POSTGRES_PASSWORD}@postgres:5432/crm_platform
+      - REDIS_URL=redis://redis:6379
+      - KEYCLOAK_URL=http://keycloak:8080
+      - INFLUXDB_URL=http://influxdb:8086
+    depends_on:
+      - postgres
+      - redis
+      - keycloak
+      - influxdb
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  ui-configuration:
+    build: ./services/ui-configuration
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgres://crm_user:${POSTGRES_PASSWORD}@postgres:5432/crm_platform
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - postgres
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+volumes:
+  postgres_data:
+  redis_data:
+  elasticsearch_data:
+  influxdb_data:
+```
+
+**Resource Requirements for MVP**:
+- **Total Memory**: ~3.5GB (including OS overhead)
+- **Total CPU**: ~2.5 cores
+- **Storage**: ~20GB for data and logs
+- **Network**: Standard networking, no special requirements
+
+**Scaling Path**:
+- Start with single-instance deployment
+- Monitor performance and resource usage
+- Scale individual services as needed
+- Migrate to clustered databases when data volume increases
+- Add load balancers and CDN as traffic grows
 
 ```mermaid
 erDiagram
@@ -1235,11 +1432,11 @@ public Property RBACPermissionEnforcementConsistency()
 
 ### Performance Testing Requirements
 
-**Load Testing Targets**:
-- 1000 concurrent users for peak load scenarios
-- Sub-200ms response time for simple CRUD operations
-- 99th percentile response time under 1 second
-- Database query optimization for datasets up to 1 million records
+**Load Testing Targets for MVP**:
+- 100 concurrent users for peak load scenarios
+- Sub-500ms response time for simple CRUD operations
+- 95th percentile response time under 2 seconds
+- Database query optimization for datasets up to 100,000 records
 
 **Technology-Specific Performance Testing**:
 - **Golang**: Use `go test -bench` for benchmark testing and `pprof` for profiling

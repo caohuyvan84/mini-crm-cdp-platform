@@ -1,0 +1,67 @@
+/* CRM Admin Theme Styles */
+
+:root {
+  --crm-primary: #2563eb;
+  --crm-primary-dark: #1d4ed8;
+  --crm-secondary: #64748b;
+  --crm-white: #ffffff;
+  --crm-gray-50: #f8fafc;
+  --crm-gray-100: #f1f5f9;
+  --crm-gray-800: #1e293b;
+}
+
+/* Header customization */
+.navbar-pf .navbar-brand {
+  color: var(--crm-primary) !important;
+  font-weight: 600;
+}
+
+.navbar-pf {
+  background-color: var(--crm-white);
+  border-bottom: 2px solid var(--crm-primary);
+}
+
+/* Sidebar customization */
+.nav-pf-vertical .nav-pf-vertical-item > a {
+  color: var(--crm-gray-800);
+}
+
+.nav-pf-vertical .nav-pf-vertical-item.active > a {
+  background-color: var(--crm-primary);
+  color: var(--crm-white);
+}
+
+/* Button customization */
+.btn-primary {
+  background-color: var(--crm-primary);
+  border-color: var(--crm-primary);
+}
+
+.btn-primary:hover {
+  background-color: var(--crm-primary-dark);
+  border-color: var(--crm-primary-dark);
+}
+
+/* Table customization */
+.table-striped > tbody > tr:nth-of-type(odd) {
+  background-color: var(--crm-gray-50);
+}
+
+/* Form customization */
+.form-control:focus {
+  border-color: var(--crm-primary);
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+}
+
+/* Custom logo in header */
+.navbar-brand::before {
+  content: '';
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background-image: url('../img/logo.svg');
+  background-size: contain;
+  background-repeat: no-repeat;
+  margin-right: 8px;
+  vertical-align: middle;
+}

@@ -1,0 +1,26 @@
+{
+  "alias": "google",
+  "displayName": "Google",
+  "providerId": "google",
+  "enabled": true,
+  "updateProfileFirstLoginMode": "on",
+  "trustEmail": true,
+  "storeToken": false,
+  "addReadTokenRoleOnCreate": false,
+  "authenticateByDefault": false,
+  "linkOnly": false,
+  "firstBrokerLoginFlowAlias": "first broker login",
+  "config": {
+    "hideOnLoginPage": ["false"],
+    "clientId": ["your-google-client-id.apps.googleusercontent.com"],
+    "disableUserInfo": ["false"],
+    "clientSecret": ["your-google-client-secret"],
+    "defaultScope": ["openid profile email"],
+    "guiOrder": ["1"],
+    "syncMode": ["IMPORT"],
+    "acceptsPromptNoneForwardFromClient": ["false"],
+    "hostedDomain": ["company.com"],
+    "userIp": ["false"],
+    "offlineAccess": ["false"]
+  }
+}

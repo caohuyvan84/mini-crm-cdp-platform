@@ -1,0 +1,45 @@
+/* CRM Account Theme Styles */
+
+:root {
+  --crm-primary: #2563eb;
+  --crm-primary-dark: #1d4ed8;
+  --crm-white: #ffffff;
+  --crm-gray-50: #f8fafc;
+  --crm-gray-800: #1e293b;
+}
+
+/* Header customization */
+.pf-c-page__header {
+  background-color: var(--crm-primary);
+}
+
+.pf-c-page__header-brand-link {
+  color: var(--crm-white) !important;
+}
+
+/* Navigation customization */
+.pf-c-nav__link {
+  color: var(--crm-gray-800);
+}
+
+.pf-c-nav__link.pf-m-current {
+  background-color: var(--crm-primary);
+  color: var(--crm-white);
+}
+
+/* Button customization */
+.pf-c-button.pf-m-primary {
+  background-color: var(--crm-primary);
+  border-color: var(--crm-primary);
+}
+
+.pf-c-button.pf-m-primary:hover {
+  background-color: var(--crm-primary-dark);
+  border-color: var(--crm-primary-dark);
+}
+
+/* Form customization */
+.pf-c-form-control:focus {
+  border-color: var(--crm-primary);
+  box-shadow: 0 0 0 0.125rem rgba(37, 99, 235, 0.25);
+}

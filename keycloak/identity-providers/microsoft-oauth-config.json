@@ -1,0 +1,26 @@
+{
+  "alias": "microsoft",
+  "displayName": "Microsoft",
+  "providerId": "microsoft",
+  "enabled": true,
+  "updateProfileFirstLoginMode": "on",
+  "trustEmail": true,
+  "storeToken": false,
+  "addReadTokenRoleOnCreate": false,
+  "authenticateByDefault": false,
+  "linkOnly": false,
+  "firstBrokerLoginFlowAlias": "first broker login",
+  "config": {
+    "hideOnLoginPage": ["false"],
+    "clientId": ["your-microsoft-application-id"],
+    "clientSecret": ["your-microsoft-client-secret"],
+    "defaultScope": ["openid profile email"],
+    "guiOrder": ["2"],
+    "syncMode": ["IMPORT"],
+    "acceptsPromptNoneForwardFromClient": ["false"],
+    "tenant": ["common"],
+    "hostedDomain": [""],
+    "userIp": ["false"],
+    "offlineAccess": ["false"]
+  }
+}

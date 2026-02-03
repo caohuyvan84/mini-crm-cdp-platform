@@ -1,0 +1,40 @@
+# Custom Logstash Docker image with PostgreSQL JDBC driver and InfluxDB support
+# For Mini CRM/CDP Platform Elasticsearch synchronization and audit logging
+
+FROM docker.elastic.co/logstash/logstash:8.11.0
+
+# Switch to root to install dependencies
+USER root
+
+# Install required packages
+RUN yum update -y && \
+    yum install -y wget curl && \
+    yum clean all
+
+# Download PostgreSQL JDBC driver
+RUN wget -O /usr/share/logstash/postgresql-42.6.0.jar \
+    https://jdbc.postgresql.org/download/postgresql-42.6.0.jar
+
+# Create templates directory
+RUN mkdir -p /usr/share/logstash/templates
+
+# Set proper permissions
+RUN chown -R logstash:logstash /usr/share/logstash/postgresql-42.6.0.jar && \
+    chown -R logstash:logstash /usr/share/logstash/templates && \
+    chmod 644 /usr/share/logstash/postgresql-42.6.0.jar
+
+# Switch back to logstash user
+USER logstash
+
+# Install required Logstash plugins
+RUN logstash-plugin install logstash-input-jdbc && \
+    logstash-plugin install logstash-output-elasticsearch && \
+    logstash-plugin install logstash-input-kafka && \
+    logstash-plugin install logstash-output-influxdb
+
+# Verify JDBC driver is accessible
+RUN ls -la /usr/share/logstash/postgresql-42.6.0.jar
+
+EXPOSE 5044 9600
+
+CMD ["logstash"]

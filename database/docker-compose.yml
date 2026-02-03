@@ -1,0 +1,701 @@
+version: '3.8'
+
+services:
+  # Primary PostgreSQL Database
+  postgres-primary:
+    image: postgres:15-alpine
+    container_name: mini-crm-postgres-primary
+    environment:
+      POSTGRES_DB: mini_crm_cdp
+      POSTGRES_USER: crm_user
+      POSTGRES_PASSWORD: crm_password_change_me
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_primary_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf
+    command: >
+      postgres 
+      -c config_file=/etc/postgresql/postgresql.conf
+      -c shared_preload_libraries=pg_stat_statements
+      -c log_statement=all
+      -c log_min_duration_statement=1000
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm_user -d mini_crm_cdp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Read Replica 1
+  postgres-replica1:
+    image: postgres:15-alpine
+    container_name: mini-crm-postgres-replica1
+    environment:
+      POSTGRES_DB: mini_crm_cdp
+      POSTGRES_USER: crm_user
+      POSTGRES_PASSWORD: crm_password_change_me
+      PGUSER: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_replica1_data:/var/lib/postgresql/data
+    command: >
+      bash -c "
+      until pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -v -P -W; do
+        echo 'Waiting for primary to be available...'
+        sleep 1s
+      done
+      echo 'standby_mode = on' >> /var/lib/postgresql/data/recovery.conf
+      echo 'primary_conninfo = host=postgres-primary port=5432 user=replicator' >> /var/lib/postgresql/data/recovery.conf
+      postgres
+      "
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - crm_network
+
+  # Read Replica 2
+  postgres-replica2:
+    image: postgres:15-alpine
+    container_name: mini-crm-postgres-replica2
+    environment:
+      POSTGRES_DB: mini_crm_cdp
+      POSTGRES_USER: crm_user
+      POSTGRES_PASSWORD: crm_password_change_me
+      PGUSER: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_replica2_data:/var/lib/postgresql/data
+    command: >
+      bash -c "
+      until pg_basebackup -h postgres-primary -D /var/lib/postgresql/data -U replicator -v -P -W; do
+        echo 'Waiting for primary to be available...'
+        sleep 1s
+      done
+      echo 'standby_mode = on' >> /var/lib/postgresql/data/recovery.conf
+      echo 'primary_conninfo = host=postgres-primary port=5432 user=replicator' >> /var/lib/postgresql/data/recovery.conf
+      postgres
+      "
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - crm_network
+
+  # PgBouncer Connection Pooler
+  pgbouncer:
+    image: pgbouncer/pgbouncer:latest
+    container_name: mini-crm-pgbouncer
+    environment:
+      DATABASES_HOST: postgres-primary
+      DATABASES_PORT: 5432
+      DATABASES_USER: crm_user
+      DATABASES_PASSWORD: crm_password_change_me
+      DATABASES_DBNAME: mini_crm_cdp
+      POOL_MODE: transaction
+      SERVER_RESET_QUERY: DISCARD ALL
+      MAX_CLIENT_CONN: 1000
+      DEFAULT_POOL_SIZE: 25
+      MIN_POOL_SIZE: 5
+      RESERVE_POOL_SIZE: 5
+      MAX_DB_CONNECTIONS: 50
+    ports:
+      - "6432:5432"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - crm_network
+
+  # Redis Cluster Configuration
+  # Redis Node 1 (Master)
+  redis-node-1:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-1
+    ports:
+      - "7001:7001"
+      - "17001:17001"
+    volumes:
+      - redis_node_1_data:/data/redis-7001
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7001.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7001", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Node 2 (Master)
+  redis-node-2:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-2
+    ports:
+      - "7002:7002"
+      - "17002:17002"
+    volumes:
+      - redis_node_2_data:/data/redis-7002
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7002.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7002", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Node 3 (Master)
+  redis-node-3:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-3
+    ports:
+      - "7003:7003"
+      - "17003:17003"
+    volumes:
+      - redis_node_3_data:/data/redis-7003
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7003.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7003", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Node 4 (Replica)
+  redis-node-4:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-4
+    ports:
+      - "7004:7004"
+      - "17004:17004"
+    volumes:
+      - redis_node_4_data:/data/redis-7004
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7004.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7004", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Node 5 (Replica)
+  redis-node-5:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-5
+    ports:
+      - "7005:7005"
+      - "17005:17005"
+    volumes:
+      - redis_node_5_data:/data/redis-7005
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7005.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7005", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Node 6 (Replica)
+  redis-node-6:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-node-6
+    ports:
+      - "7006:7006"
+      - "17006:17006"
+    volumes:
+      - redis_node_6_data:/data/redis-7006
+      - redis_logs:/var/log/redis
+      - ./config/redis-cluster.conf:/usr/local/etc/redis/redis-cluster.conf
+      - ./config/redis-node-7006.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7006", "-a", "redis_cluster_password_change_me", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cluster Setup Service
+  redis-cluster-setup:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-cluster-setup
+    depends_on:
+      redis-node-1:
+        condition: service_healthy
+      redis-node-2:
+        condition: service_healthy
+      redis-node-3:
+        condition: service_healthy
+      redis-node-4:
+        condition: service_healthy
+      redis-node-5:
+        condition: service_healthy
+      redis-node-6:
+        condition: service_healthy
+    command: >
+      sh -c "
+        echo 'Waiting for Redis nodes to be ready...'
+        sleep 10
+        echo 'Creating Redis cluster...'
+        redis-cli -a redis_cluster_password_change_me --cluster create \
+          redis-node-1:7001 \
+          redis-node-2:7002 \
+          redis-node-3:7003 \
+          redis-node-4:7004 \
+          redis-node-5:7005 \
+          redis-node-6:7006 \
+          --cluster-replicas 1 \
+          --cluster-yes
+        echo 'Redis cluster setup completed'
+      "
+    networks:
+      - crm_network
+
+  # Redis Sentinel for High Availability
+  redis-sentinel-1:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-sentinel-1
+    ports:
+      - "26379:26379"
+    volumes:
+      - ./config/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      - redis-cluster-setup
+    networks:
+      - crm_network
+
+  redis-sentinel-2:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-sentinel-2
+    ports:
+      - "26380:26379"
+    volumes:
+      - ./config/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      - redis-cluster-setup
+    networks:
+      - crm_network
+
+  redis-sentinel-3:
+    image: redis:7-alpine
+    container_name: mini-crm-redis-sentinel-3
+    ports:
+      - "26381:26379"
+    volumes:
+      - ./config/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      - redis-cluster-setup
+    networks:
+      - crm_network
+
+  # Elasticsearch Cluster Configuration
+  # Elasticsearch Node 1 (Master)
+  elasticsearch-node-1:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: mini-crm-elasticsearch-node-1
+    environment:
+      - node.name=elasticsearch-node-1
+      - cluster.name=mini-crm-elasticsearch-cluster
+      - discovery.seed_hosts=elasticsearch-node-2,elasticsearch-node-3
+      - cluster.initial_master_nodes=elasticsearch-node-1,elasticsearch-node-2,elasticsearch-node-3
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=elasticsearch_password_change_me
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch_node_1_data:/usr/share/elasticsearch/data
+      - elasticsearch_logs:/usr/share/elasticsearch/logs
+      - ./config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -u elastic:elasticsearch_password_change_me -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Elasticsearch Node 2 (Master)
+  elasticsearch-node-2:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: mini-crm-elasticsearch-node-2
+    environment:
+      - node.name=elasticsearch-node-2
+      - cluster.name=mini-crm-elasticsearch-cluster
+      - discovery.seed_hosts=elasticsearch-node-1,elasticsearch-node-3
+      - cluster.initial_master_nodes=elasticsearch-node-1,elasticsearch-node-2,elasticsearch-node-3
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=elasticsearch_password_change_me
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch_node_2_data:/usr/share/elasticsearch/data
+      - elasticsearch_logs:/usr/share/elasticsearch/logs
+      - ./config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    ports:
+      - "9201:9200"
+      - "9301:9300"
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -u elastic:elasticsearch_password_change_me -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Elasticsearch Node 3 (Data)
+  elasticsearch-node-3:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: mini-crm-elasticsearch-node-3
+    environment:
+      - node.name=elasticsearch-node-3
+      - cluster.name=mini-crm-elasticsearch-cluster
+      - discovery.seed_hosts=elasticsearch-node-1,elasticsearch-node-2
+      - cluster.initial_master_nodes=elasticsearch-node-1,elasticsearch-node-2,elasticsearch-node-3
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=elasticsearch_password_change_me
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - elasticsearch_node_3_data:/usr/share/elasticsearch/data
+      - elasticsearch_logs:/usr/share/elasticsearch/logs
+      - ./config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+    ports:
+      - "9202:9200"
+      - "9302:9300"
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -u elastic:elasticsearch_password_change_me -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Kibana for Elasticsearch Management
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: mini-crm-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch-node-1:9200
+      - ELASTICSEARCH_USERNAME=elastic
+      - ELASTICSEARCH_PASSWORD=elasticsearch_password_change_me
+      - SERVER_NAME=mini-crm-kibana
+      - SERVER_HOST=0.0.0.0
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch-node-1:
+        condition: service_healthy
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Apache Kafka for Event Streaming
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: mini-crm-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_logs:/var/lib/zookeeper/log
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: mini-crm-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_RETENTION_BYTES: 1073741824
+      KAFKA_LOG_SEGMENT_BYTES: 1073741824
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:29092"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # InfluxDB for Time-Series Audit Data
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: mini-crm-influxdb
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=influxdb_password_change_me
+      - DOCKER_INFLUXDB_INIT_ORG=mini-crm
+      - DOCKER_INFLUXDB_INIT_BUCKET=audit-logs
+      - DOCKER_INFLUXDB_INIT_RETENTION=7y
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=mini-crm-audit-token-change-me
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+      - ./config/influxdb.conf:/etc/influxdb2/influxdb.conf
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Kafka Connect for InfluxDB Integration
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:7.4.0
+    container_name: mini-crm-kafka-connect
+    depends_on:
+      kafka:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: kafka:29092
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      CONNECT_REST_PORT: 8083
+      CONNECT_GROUP_ID: mini-crm-connect-group
+      CONNECT_CONFIG_STORAGE_TOPIC: mini-crm-connect-configs
+      CONNECT_OFFSET_STORAGE_TOPIC: mini-crm-connect-offsets
+      CONNECT_STATUS_STORAGE_TOPIC: mini-crm-connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_INTERNAL_KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_INTERNAL_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_PLUGIN_PATH: /usr/share/java,/usr/share/confluent-hub-components
+    volumes:
+      - kafka_connect_data:/var/lib/kafka-connect
+      - ./config/kafka-connect:/etc/kafka-connect
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/connectors"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Logstash for Data Pipeline (PostgreSQL to Elasticsearch sync + Kafka audit events)
+  logstash:
+    build:
+      context: .
+      dockerfile: Dockerfile.logstash
+    container_name: mini-crm-logstash
+    environment:
+      - "LS_JAVA_OPTS=-Xmx1g -Xms1g"
+      - ELASTICSEARCH_HOSTS=http://elasticsearch-node-1:9200
+      - ELASTICSEARCH_USERNAME=elastic
+      - ELASTICSEARCH_PASSWORD=elasticsearch_password_change_me
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    volumes:
+      - ./config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+      - ./config/logstash.yml:/usr/share/logstash/config/logstash.yml
+      - ./config/logstash-templates:/usr/share/logstash/templates
+      - logstash_data:/usr/share/logstash/data
+    ports:
+      - "5044:5044"
+      - "9600:9600"
+    depends_on:
+      elasticsearch-node-1:
+        condition: service_healthy
+      postgres-primary:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9600/_node/stats || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Keycloak Identity and Access Management
+  keycloak:
+    build:
+      context: ../keycloak
+      dockerfile: Dockerfile
+    container_name: mini-crm-keycloak
+    environment:
+      # Admin user configuration
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: keycloak_admin_password_change_me
+      
+      # Database configuration
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-primary:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_password_change_me
+      
+      # Hostname and HTTP configuration
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HTTP_ENABLED: true
+      KC_HTTP_PORT: 8080
+      KC_HTTPS_PORT: 8443
+      
+      # Security and performance
+      KC_PROXY: edge
+      KC_HEALTH_ENABLED: true
+      KC_METRICS_ENABLED: true
+      KC_LOG_LEVEL: INFO
+      
+      # JVM settings
+      JAVA_OPTS_APPEND: "-Xms512m -Xmx1024m -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=256m -Djava.net.preferIPv4Stack=true"
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - keycloak_logs:/opt/keycloak/logs
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    networks:
+      - crm_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  postgres_primary_data:
+    driver: local
+  postgres_replica1_data:
+    driver: local
+  postgres_replica2_data:
+    driver: local
+  redis_node_1_data:
+    driver: local
+  redis_node_2_data:
+    driver: local
+  redis_node_3_data:
+    driver: local
+  redis_node_4_data:
+    driver: local
+  redis_node_5_data:
+    driver: local
+  redis_node_6_data:
+    driver: local
+  redis_logs:
+    driver: local
+  elasticsearch_node_1_data:
+    driver: local
+  elasticsearch_node_2_data:
+    driver: local
+  elasticsearch_node_3_data:
+    driver: local
+  elasticsearch_logs:
+    driver: local
+  logstash_data:
+    driver: local
+  zookeeper_data:
+    driver: local
+  zookeeper_logs:
+    driver: local
+  kafka_data:
+    driver: local
+  kafka_connect_data:
+    driver: local
+  influxdb_data:
+    driver: local
+  influxdb_config:
+    driver: local
+  keycloak_data:
+    driver: local
+  keycloak_logs:
+    driver: local
+
+networks:
+  crm_network:
+    driver: bridge

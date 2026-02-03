@@ -1,0 +1,65 @@
+# Elasticsearch Configuration for Mini CRM/CDP Platform
+# Optimized for JSONB object instance search and indexing
+
+# Cluster Configuration
+cluster.name: mini-crm-elasticsearch-cluster
+node.name: ${NODE_NAME:elasticsearch-node}
+
+# Network Configuration
+network.host: 0.0.0.0
+http.port: 9200
+transport.port: 9300
+
+# Discovery Configuration
+discovery.seed_hosts: ["elasticsearch-node-1", "elasticsearch-node-2", "elasticsearch-node-3"]
+cluster.initial_master_nodes: ["elasticsearch-node-1", "elasticsearch-node-2", "elasticsearch-node-3"]
+
+# Node Roles
+node.roles: ["master", "data", "ingest"]
+
+# Memory and Performance Settings
+bootstrap.memory_lock: true
+indices.memory.index_buffer_size: 20%
+indices.memory.min_index_buffer_size: 96mb
+
+# Index Settings for Object Instance Data
+index.number_of_shards: 3
+index.number_of_replicas: 1
+index.refresh_interval: 5s
+index.max_result_window: 50000
+
+# Search Settings
+search.max_buckets: 65536
+search.default_search_timeout: 30s
+
+# Security Settings (Basic Authentication)
+xpack.security.enabled: true
+xpack.security.http.ssl.enabled: false
+xpack.security.transport.ssl.enabled: false
+
+# Monitoring and Logging
+logger.level: INFO
+logger.org.elasticsearch.discovery: DEBUG
+
+# Index Lifecycle Management
+xpack.ilm.enabled: true
+
+# Custom Settings for CRM Data
+action.auto_create_index: true
+action.destructive_requires_name: true
+
+# Thread Pool Settings for High Concurrency
+thread_pool.search.size: 8
+thread_pool.search.queue_size: 1000
+thread_pool.index.size: 4
+thread_pool.index.queue_size: 200
+
+# Circuit Breaker Settings
+indices.breaker.total.limit: 70%
+indices.breaker.request.limit: 40%
+indices.breaker.fielddata.limit: 40%
+
+# Mapping Settings for Dynamic Objects
+index.mapping.total_fields.limit: 2000
+index.mapping.depth.limit: 20
+index.mapping.nested_fields.limit: 100

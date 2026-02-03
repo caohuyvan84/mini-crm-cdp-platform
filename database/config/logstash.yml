@@ -1,0 +1,44 @@
+# Logstash Configuration for Mini CRM/CDP Platform
+# PostgreSQL to Elasticsearch synchronization
+
+# Node configuration
+node.name: mini-crm-logstash
+
+# Pipeline configuration
+pipeline.id: main
+pipeline.workers: 2
+pipeline.batch.size: 125
+pipeline.batch.delay: 50
+
+# Queue configuration
+queue.type: memory
+queue.max_bytes: 1gb
+
+# Dead letter queue
+dead_letter_queue.enable: true
+dead_letter_queue.max_bytes: 1gb
+
+# Monitoring
+monitoring.enabled: true
+monitoring.elasticsearch.hosts: ["http://elasticsearch-node-1:9200", "http://elasticsearch-node-2:9200"]
+monitoring.elasticsearch.username: elastic
+monitoring.elasticsearch.password: elasticsearch_password_change_me
+
+# Logging
+log.level: info
+log.format: plain
+
+# HTTP API
+http.host: "0.0.0.0"
+http.port: 9600
+
+# Path settings
+path.data: /usr/share/logstash/data
+path.logs: /usr/share/logstash/logs
+path.settings: /usr/share/logstash/config
+
+# Performance settings
+config.reload.automatic: true
+config.reload.interval: 3s
+
+# JVM settings are handled by LS_JAVA_OPTS environment variable

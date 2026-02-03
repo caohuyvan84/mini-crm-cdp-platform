@@ -1,0 +1,105 @@
+{
+  "redisCluster": {
+    "nodes": [
+      {
+        "host": "localhost",
+        "port": 7001
+      },
+      {
+        "host": "localhost", 
+        "port": 7002
+      },
+      {
+        "host": "localhost",
+        "port": 7003
+      },
+      {
+        "host": "localhost",
+        "port": 7004
+      },
+      {
+        "host": "localhost",
+        "port": 7005
+      },
+      {
+        "host": "localhost",
+        "port": 7006
+      }
+    ],
+    "password": "redis_cluster_password_change_me",
+    "connectionPool": {
+      "maxConnections": 100,
+      "minConnections": 10,
+      "maxIdleTime": 300,
+      "connectionTimeout": 5000,
+      "commandTimeout": 3000,
+      "retryAttempts": 3,
+      "retryDelay": 1000
+    },
+    "failover": {
+      "enabled": true,
+      "sentinels": [
+        {
+          "host": "localhost",
+          "port": 26379
+        },
+        {
+          "host": "localhost", 
+          "port": 26380
+        },
+        {
+          "host": "localhost",
+          "port": 26381
+        }
+      ],
+      "sentinelPassword": "sentinel_password_change_me",
+      "masterName": "redis-cluster-master",
+      "failoverTimeout": 10000
+    },
+    "cacheExpiration": {
+      "sessionStorage": {
+        "defaultTTL": 3600,
+        "maxTTL": 86400,
+        "slidingExpiration": true
+      },
+      "queryCache": {
+        "defaultTTL": 300,
+        "maxTTL": 1800,
+        "objectSchemas": 3600,
+        "objectInstances": 600,
+        "userPermissions": 1800,
+        "uiLayouts": 7200
+      },
+      "userPreferences": {
+        "defaultTTL": 86400,
+        "maxTTL": 604800
+      },
+      "rateLimiting": {
+        "windowSize": 60,
+        "maxRequests": 1000
+      }
+    },
+    "keyPrefixes": {
+      "session": "sess:",
+      "queryCache": "qc:",
+      "objectSchema": "os:",
+      "objectInstance": "oi:",
+      "userPermissions": "up:",
+      "uiLayout": "ul:",
+      "userPreferences": "pref:",
+      "rateLimiting": "rl:",
+      "locks": "lock:"
+    },
+    "serialization": {
+      "format": "json",
+      "compression": "gzip",
+      "compressionThreshold": 1024
+    },
+    "monitoring": {
+      "enableMetrics": true,
+      "slowLogThreshold": 100,
+      "connectionPoolMetrics": true,
+      "cacheHitRateTracking": true
+    }
+  }
+}

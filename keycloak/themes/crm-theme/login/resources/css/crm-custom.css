@@ -1,0 +1,426 @@
+/* CRM Theme Custom Styles */
+
+:root {
+  /* CRM Brand Colors */
+  --crm-primary: #2563eb;
+  --crm-primary-dark: #1d4ed8;
+  --crm-secondary: #64748b;
+  --crm-accent: #f59e0b;
+  --crm-success: #10b981;
+  --crm-warning: #f59e0b;
+  --crm-error: #ef4444;
+  
+  /* Neutral Colors */
+  --crm-white: #ffffff;
+  --crm-gray-50: #f8fafc;
+  --crm-gray-100: #f1f5f9;
+  --crm-gray-200: #e2e8f0;
+  --crm-gray-300: #cbd5e1;
+  --crm-gray-400: #94a3b8;
+  --crm-gray-500: #64748b;
+  --crm-gray-600: #475569;
+  --crm-gray-700: #334155;
+  --crm-gray-800: #1e293b;
+  --crm-gray-900: #0f172a;
+  
+  /* Typography */
+  --crm-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --crm-font-size-xs: 0.75rem;
+  --crm-font-size-sm: 0.875rem;
+  --crm-font-size-base: 1rem;
+  --crm-font-size-lg: 1.125rem;
+  --crm-font-size-xl: 1.25rem;
+  --crm-font-size-2xl: 1.5rem;
+  --crm-font-size-3xl: 1.875rem;
+  
+  /* Spacing */
+  --crm-spacing-1: 0.25rem;
+  --crm-spacing-2: 0.5rem;
+  --crm-spacing-3: 0.75rem;
+  --crm-spacing-4: 1rem;
+  --crm-spacing-5: 1.25rem;
+  --crm-spacing-6: 1.5rem;
+  --crm-spacing-8: 2rem;
+  --crm-spacing-10: 2.5rem;
+  --crm-spacing-12: 3rem;
+  
+  /* Border Radius */
+  --crm-radius-sm: 0.25rem;
+  --crm-radius-md: 0.375rem;
+  --crm-radius-lg: 0.5rem;
+  --crm-radius-xl: 0.75rem;
+  
+  /* Shadows */
+  --crm-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --crm-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --crm-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Import Inter font */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Global Styles */
+body {
+  font-family: var(--crm-font-family);
+  background: linear-gradient(135deg, var(--crm-gray-50) 0%, var(--crm-gray-100) 100%);
+  color: var(--crm-gray-800);
+  line-height: 1.6;
+}
+
+/* Login Container */
+.login-pf {
+  background: transparent;
+}
+
+.login-pf body {
+  background: linear-gradient(135deg, var(--crm-primary) 0%, var(--crm-primary-dark) 100%);
+  min-height: 100vh;
+}
+
+/* Card Container */
+.card-pf {
+  background: var(--crm-white);
+  border: none;
+  border-radius: var(--crm-radius-xl);
+  box-shadow: var(--crm-shadow-lg);
+  padding: var(--crm-spacing-8);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+/* Header */
+.login-pf-header {
+  margin-bottom: var(--crm-spacing-8);
+  text-align: center;
+}
+
+.login-pf-header h1 {
+  color: var(--crm-gray-800);
+  font-size: var(--crm-font-size-2xl);
+  font-weight: 600;
+  margin-bottom: var(--crm-spacing-2);
+}
+
+/* Logo */
+.kc-logo-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--crm-spacing-6);
+}
+
+.kc-logo-text img {
+  height: 48px;
+  width: auto;
+  margin-right: var(--crm-spacing-3);
+}
+
+/* Form Styles */
+.form-group {
+  margin-bottom: var(--crm-spacing-5);
+}
+
+.form-control {
+  border: 2px solid var(--crm-gray-200);
+  border-radius: var(--crm-radius-md);
+  padding: var(--crm-spacing-3) var(--crm-spacing-4);
+  font-size: var(--crm-font-size-base);
+  transition: all 0.2s ease-in-out;
+  background-color: var(--crm-white);
+}
+
+.form-control:focus {
+  border-color: var(--crm-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  outline: none;
+}
+
+.form-control::placeholder {
+  color: var(--crm-gray-400);
+}
+
+/* Labels */
+label {
+  color: var(--crm-gray-700);
+  font-weight: 500;
+  font-size: var(--crm-font-size-sm);
+  margin-bottom: var(--crm-spacing-2);
+  display: block;
+}
+
+/* Buttons */
+.btn {
+  border-radius: var(--crm-radius-md);
+  font-weight: 500;
+  font-size: var(--crm-font-size-base);
+  padding: var(--crm-spacing-3) var(--crm-spacing-6);
+  transition: all 0.2s ease-in-out;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background-color: var(--crm-primary);
+  color: var(--crm-white);
+  width: 100%;
+  margin-bottom: var(--crm-spacing-4);
+}
+
+.btn-primary:hover {
+  background-color: var(--crm-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: var(--crm-shadow-md);
+}
+
+.btn-secondary {
+  background-color: var(--crm-gray-100);
+  color: var(--crm-gray-700);
+  border: 1px solid var(--crm-gray-200);
+}
+
+.btn-secondary:hover {
+  background-color: var(--crm-gray-200);
+  color: var(--crm-gray-800);
+}
+
+/* Social Login Buttons */
+.kc-social-providers {
+  margin-top: var(--crm-spacing-6);
+  padding-top: var(--crm-spacing-6);
+  border-top: 1px solid var(--crm-gray-200);
+}
+
+.kc-social-providers ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.kc-social-providers li {
+  margin-bottom: var(--crm-spacing-3);
+}
+
+.kc-social-provider-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: var(--crm-spacing-3) var(--crm-spacing-4);
+  border: 2px solid var(--crm-gray-200);
+  border-radius: var(--crm-radius-md);
+  background-color: var(--crm-white);
+  color: var(--crm-gray-700);
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+.kc-social-provider-name:hover {
+  border-color: var(--crm-primary);
+  color: var(--crm-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--crm-shadow-sm);
+}
+
+/* Google specific styling */
+.kc-social-provider-name.google {
+  border-color: #db4437;
+  color: #db4437;
+}
+
+.kc-social-provider-name.google:hover {
+  background-color: #db4437;
+  color: var(--crm-white);
+}
+
+/* Microsoft specific styling */
+.kc-social-provider-name.microsoft {
+  border-color: #00a1f1;
+  color: #00a1f1;
+}
+
+.kc-social-provider-name.microsoft:hover {
+  background-color: #00a1f1;
+  color: var(--crm-white);
+}
+
+/* Links */
+a {
+  color: var(--crm-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  color: var(--crm-primary-dark);
+  text-decoration: underline;
+}
+
+/* Alerts and Messages */
+.alert {
+  border-radius: var(--crm-radius-md);
+  padding: var(--crm-spacing-4);
+  margin-bottom: var(--crm-spacing-4);
+  border: none;
+  font-size: var(--crm-font-size-sm);
+}
+
+.alert-error {
+  background-color: #fef2f2;
+  color: #991b1b;
+  border-left: 4px solid var(--crm-error);
+}
+
+.alert-warning {
+  background-color: #fffbeb;
+  color: #92400e;
+  border-left: 4px solid var(--crm-warning);
+}
+
+.alert-success {
+  background-color: #f0fdf4;
+  color: #166534;
+  border-left: 4px solid var(--crm-success);
+}
+
+.alert-info {
+  background-color: #eff6ff;
+  color: #1e40af;
+  border-left: 4px solid var(--crm-primary);
+}
+
+/* Checkbox and Remember Me */
+.checkbox {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--crm-spacing-4);
+}
+
+.checkbox input[type="checkbox"] {
+  margin-right: var(--crm-spacing-2);
+  accent-color: var(--crm-primary);
+}
+
+.checkbox label {
+  margin-bottom: 0;
+  font-size: var(--crm-font-size-sm);
+  color: var(--crm-gray-600);
+}
+
+/* Footer */
+.login-pf-footer {
+  text-align: center;
+  margin-top: var(--crm-spacing-8);
+  padding-top: var(--crm-spacing-6);
+  border-top: 1px solid var(--crm-gray-200);
+}
+
+.login-pf-footer p {
+  color: var(--crm-gray-500);
+  font-size: var(--crm-font-size-xs);
+  margin: 0;
+}
+
+/* Loading States */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn.loading {
+  position: relative;
+  color: transparent;
+}
+
+.btn.loading::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin-left: -8px;
+  margin-top: -8px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .card-pf {
+    margin: var(--crm-spacing-4);
+    padding: var(--crm-spacing-6);
+  }
+  
+  .login-pf-header h1 {
+    font-size: var(--crm-font-size-xl);
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --crm-white: #1e293b;
+    --crm-gray-50: #0f172a;
+    --crm-gray-100: #1e293b;
+    --crm-gray-200: #334155;
+    --crm-gray-300: #475569;
+    --crm-gray-400: #64748b;
+    --crm-gray-500: #94a3b8;
+    --crm-gray-600: #cbd5e1;
+    --crm-gray-700: #e2e8f0;
+    --crm-gray-800: #f1f5f9;
+    --crm-gray-900: #f8fafc;
+  }
+}
+
+/* Accessibility Improvements */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus indicators */
+*:focus {
+  outline: 2px solid var(--crm-primary);
+  outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .btn-primary {
+    border: 2px solid var(--crm-white);
+  }
+  
+  .form-control {
+    border-width: 3px;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

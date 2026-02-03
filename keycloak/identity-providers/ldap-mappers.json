@@ -1,0 +1,112 @@
+[
+  {
+    "name": "username",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["uid"],
+      "user.model.attribute": ["username"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["true"]
+    }
+  },
+  {
+    "name": "email",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["mail"],
+      "user.model.attribute": ["email"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["true"]
+    }
+  },
+  {
+    "name": "first name",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["givenName"],
+      "user.model.attribute": ["firstName"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["true"]
+    }
+  },
+  {
+    "name": "last name",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["sn"],
+      "user.model.attribute": ["lastName"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["true"]
+    }
+  },
+  {
+    "name": "department",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["department"],
+      "user.model.attribute": ["department"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["false"]
+    }
+  },
+  {
+    "name": "employee number",
+    "providerId": "user-attribute-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "ldap.attribute": ["employeeNumber"],
+      "user.model.attribute": ["employeeNumber"],
+      "read.only": ["true"],
+      "always.read.value.from.ldap": ["false"],
+      "is.mandatory.in.ldap": ["false"]
+    }
+  },
+  {
+    "name": "groups",
+    "providerId": "group-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "groups.dn": ["ou=groups,dc=company,dc=com"],
+      "group.name.ldap.attribute": ["cn"],
+      "group.object.classes": ["groupOfNames"],
+      "preserve.group.inheritance": ["true"],
+      "ignore.missing.groups": ["false"],
+      "membership.ldap.attribute": ["member"],
+      "membership.attribute.type": ["DN"],
+      "membership.user.ldap.attribute": ["uid"],
+      "groups.ldap.filter": [""],
+      "mode": ["READ_ONLY"],
+      "user.roles.retrieve.strategy": ["LOAD_GROUPS_BY_MEMBER_ATTRIBUTE"],
+      "mapped.group.attributes": [""],
+      "drop.non.existing.groups.during.sync": ["false"]
+    }
+  },
+  {
+    "name": "roles",
+    "providerId": "role-ldap-mapper",
+    "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+    "config": {
+      "roles.dn": ["ou=roles,dc=company,dc=com"],
+      "role.name.ldap.attribute": ["cn"],
+      "role.object.classes": ["groupOfNames"],
+      "membership.ldap.attribute": ["member"],
+      "membership.attribute.type": ["DN"],
+      "membership.user.ldap.attribute": ["uid"],
+      "roles.ldap.filter": [""],
+      "mode": ["READ_ONLY"],
+      "user.roles.retrieve.strategy": ["LOAD_ROLES_BY_MEMBER_ATTRIBUTE"],
+      "use.realm.roles.mapping": ["true"],
+      "client.id": [""]
+    }
+  }
+]

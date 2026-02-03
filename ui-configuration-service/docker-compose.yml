@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  ui-configuration-service:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=ui_configuration_db;Username=postgres;Password=postgres
+      - ConnectionStrings__Redis=redis:6379
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - ui-config-network
+
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=ui_configuration_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ui-config-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - ui-config-network
+
+volumes:
+  postgres_data:
+
+networks:
+  ui-config-network:
+    driver: bridge
